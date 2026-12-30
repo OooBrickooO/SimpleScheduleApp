@@ -74,7 +74,8 @@ object ZhengfangJsScripts {
                     }
 
                     var loginInputs = document.querySelectorAll('input[type="password"], input[name*="password"], input[name*="user"], button[type="submit"], #dl, .login-btn');
-                    loginInputs.forEach(function(input) {
+                    for (var li = 0; li < loginInputs.length; li++) {
+                        var input = loginInputs[li];
                         var curr = input.parentElement;
                         while (curr && curr !== document.body && curr !== document.documentElement) {
                             var compStyle = window.getComputedStyle ? window.getComputedStyle(curr) : curr.style;
@@ -94,7 +95,7 @@ object ZhengfangJsScripts {
                             }
                             curr = curr.parentElement;
                         }
-                    });
+                    }
                 } catch(e) {
                     console.error('SimpleSchedule web fix error:', e);
                 }
@@ -133,6 +134,13 @@ object ZhengfangJsScripts {
             """
             javascript:(function() {
                 try {
+                    function forEachItem(list, fn) {
+                        if (!list) return;
+                        for (var idx = 0, len = list.length; idx < len; idx++) {
+                            fn(list[idx], idx);
+                        }
+                    }
+
                     var courses = [];
                     var colorList = ['blue', 'pink', 'purple', 'slate', 'indigo', 'rose'];
                     var nodes = document.querySelectorAll('.kbcontent, .kbcontent1');
@@ -142,7 +150,7 @@ object ZhengfangJsScripts {
                         return;
                     }
 
-                    nodes.forEach(function(node) {
+                    forEachItem(nodes, function(node) {
                         var idStr = node.id;
                         if (!idStr) return;
                         var parts = idStr.split('-');
@@ -156,7 +164,12 @@ object ZhengfangJsScripts {
                         var teacherNode = node.querySelector('font[title="教师"], font[title="老师"], font[title="任课教师"], font[title="导师"], span[title="教师"], span[title="老师"]');
                         var teacher = teacherNode ? teacherNode.innerText.trim() : '';
                         if (!teacher) {
-                            var fallbackLines = (node.innerText || '').split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l !== ''; });
+                            var rawFallbackLines = (node.innerText || '').split('\n');
+                            var fallbackLines = [];
+                            for (var rfi = 0; rfi < rawFallbackLines.length; rfi++) {
+                                var trimmedLine = rawFallbackLines[rfi].trim();
+                                if (trimmedLine !== '') fallbackLines.push(trimmedLine);
+                            }
                             for (var fl = 0; fl < fallbackLines.length; fl++) {
                                 var tm = fallbackLines[fl].match(/^(?:教师|老师|导师|任课教师|授课教师)\s*[:：]\s*(.+)$/);
                                 if (tm && tm[1]) {
@@ -197,7 +210,7 @@ object ZhengfangJsScripts {
 
                         var weeksArr = [];
                         var weekParts = weekStr.split(/[,，、]+/);
-                        weekParts.forEach(function(p) {
+                        forEachItem(weekParts, function(p) {
                             var isOdd = p.indexOf('单') !== -1 || timeText.indexOf('单') !== -1;
                             var isEven = p.indexOf('双') !== -1 || timeText.indexOf('双') !== -1;
                             var rangeMatch = p.match(/(\d+)-(\d+)/);
@@ -244,11 +257,11 @@ object ZhengfangJsScripts {
                     });
 
                     var uniqueCourses = [];
-                    var seen = new Set();
-                    courses.forEach(function(c) {
-                        var key = c.name + c.dayOfWeek + c.startNode + c.endNode + c.weeks;
-                        if (!seen.has(key)) {
-                            seen.add(key);
+                    var seen = {};
+                    forEachItem(courses, function(c) {
+                        var key = c.name + '|' + c.dayOfWeek + '|' + c.startNode + '|' + c.endNode + '|' + c.weeks;
+                        if (!Object.prototype.hasOwnProperty.call(seen, key)) {
+                            seen[key] = true;
                             uniqueCourses.push(c);
                         }
                     });
@@ -263,6 +276,13 @@ object ZhengfangJsScripts {
             """
             javascript:(function() {
                 try {
+                    function forEachItem(list, fn) {
+                        if (!list) return;
+                        for (var idx = 0, len = list.length; idx < len; idx++) {
+                            fn(list[idx], idx);
+                        }
+                    }
+
                     var courses = [];
                     var colorList = ['blue', 'pink', 'purple', 'slate', 'indigo', 'rose'];
                     var nodes = document.querySelectorAll('.kbcontent, .timetable_con');
@@ -282,12 +302,17 @@ object ZhengfangJsScripts {
 
                     function extractRows(tempDiv) {
                         var rows = [];
-                        var rowEls = Array.prototype.slice.call(tempDiv.querySelectorAll('p, div'));
-                        var leafEls = rowEls.filter(function(el) {
-                            return !el.querySelector('p, div');
-                        });
+                        var rowEls = tempDiv.querySelectorAll('p, div');
+                        var leafEls = [];
+                        for (var ri = 0; ri < rowEls.length; ri++) {
+                            var el = rowEls[ri];
+                            if (el && typeof el.querySelector === 'function' && !el.querySelector('p, div')) {
+                                leafEls.push(el);
+                            }
+                        }
 
                         function buildRowFromElement(el) {
+                            if (!el) return null;
                             var rawText = typeof el.innerText === 'string' && el.innerText.length > 0
                                 ? el.innerText
                                 : (el.textContent || '');
@@ -298,7 +323,7 @@ object ZhengfangJsScripts {
                             if (el.getAttribute && el.getAttribute('title')) {
                                 titles.push(el.getAttribute('title'));
                             }
-                            var titled = el.querySelectorAll('[title]');
+                            var titled = typeof el.querySelectorAll === 'function' ? el.querySelectorAll('[title]') : [];
                             for (var ti = 0; ti < titled.length; ti++) {
                                 var tv = titled[ti].getAttribute('title');
                                 if (tv) titles.push(tv);
@@ -308,7 +333,7 @@ object ZhengfangJsScripts {
                             if (el.className && typeof el.className === 'string') {
                                 classes.push(el.className);
                             }
-                            var icons = el.querySelectorAll('span, i, font');
+                            var icons = typeof el.querySelectorAll === 'function' ? el.querySelectorAll('span, i, font') : [];
                             for (var ii = 0; ii < icons.length; ii++) {
                                 if (icons[ii].className && typeof icons[ii].className === 'string') {
                                     classes.push(icons[ii].className);
@@ -324,13 +349,13 @@ object ZhengfangJsScripts {
                         }
 
                         if (leafEls.length > 0) {
-                            leafEls.forEach(function(el) {
+                            forEachItem(leafEls, function(el) {
                                 var row = buildRowFromElement(el);
                                 if (row) rows.push(row);
                             });
                         } else {
                             var htmlFragments = tempDiv.innerHTML.split(/<br\s*\/?>|\r?\n/i);
-                            htmlFragments.forEach(function(frag) {
+                            forEachItem(htmlFragments, function(frag) {
                                 var fragDiv = document.createElement('div');
                                 fragDiv.innerHTML = frag;
                                 var row = buildRowFromElement(fragDiv);
@@ -380,14 +405,14 @@ object ZhengfangJsScripts {
                         return false;
                     }
 
-                    nodes.forEach(function(node) {
+                    forEachItem(nodes, function(node) {
                         var td = node.closest('td');
                         if (!td || !td.id) return;
                         var dayOfWeek = parseInt(td.id.split('-')[0], 10);
 
                         var htmlBlocks = node.innerHTML.split(/<hr[^>]*>/i);
 
-                        htmlBlocks.forEach(function(html) {
+                        forEachItem(htmlBlocks, function(html) {
                             var tempDiv = document.createElement('div');
                             tempDiv.innerHTML = html;
 
@@ -397,7 +422,12 @@ object ZhengfangJsScripts {
                             var titleNode = tempDiv.querySelector('.title font, .title, font[title="课程"], [title="课程"], font.color-font');
                             var name = titleNode ? stripSymbols(titleNode.innerText || titleNode.textContent || '') : '';
                             if (!name) {
-                                var rawLines = (tempDiv.innerText || tempDiv.textContent || '').split('\n').map(function(l) { return stripSymbols(l); }).filter(function(l) { return l !== ''; });
+                                var splitLines = (tempDiv.innerText || tempDiv.textContent || '').split('\n');
+                                var rawLines = [];
+                                for (var sli = 0; sli < splitLines.length; sli++) {
+                                    var cleanedLine = stripSymbols(splitLines[sli]);
+                                    if (cleanedLine !== '') rawLines.push(cleanedLine);
+                                }
                                 if (rawLines.length > 0) name = rawLines[0];
                             }
                             var normalizedName = stripSymbols(name);
@@ -414,7 +444,7 @@ object ZhengfangJsScripts {
                             }
 
                             // Pass 1: Exact DOM attributes, icons, and explicit field prefixes
-                            rows.forEach(function(row) {
+                            forEachItem(rows, function(row) {
                                 var text = row.text;
                                 if (!text || stripSymbols(text) === normalizedName) {
                                     row.consumed = true;
@@ -466,7 +496,7 @@ object ZhengfangJsScripts {
                             });
 
                             // Pass 2: Fallback heuristics only on unconsumed rows
-                            rows.forEach(function(row) {
+                            forEachItem(rows, function(row) {
                                 if (row.consumed) return;
                                 var text = row.text;
                                 if (isMetadataNoise(text)) {
@@ -497,7 +527,7 @@ object ZhengfangJsScripts {
 
                                 var weekStr = timeText.replace(sectionMatch[0], '').replace(/\s+/g, '');
                                 var parts = weekStr.split(/[,，、]+/);
-                                parts.forEach(function(p) {
+                                forEachItem(parts, function(p) {
                                     if (!p) return;
                                     var isOdd = p.indexOf('单') !== -1;
                                     var isEven = p.indexOf('双') !== -1;
@@ -546,11 +576,11 @@ object ZhengfangJsScripts {
                     });
 
                     var uniqueCourses = [];
-                    var seen = new Set();
-                    courses.forEach(function(c) {
-                        var key = c.name + c.dayOfWeek + c.startNode + c.endNode + c.weeks;
-                        if (!seen.has(key)) {
-                            seen.add(key);
+                    var seen = {};
+                    forEachItem(courses, function(c) {
+                        var key = c.name + '|' + c.dayOfWeek + '|' + c.startNode + '|' + c.endNode + '|' + c.weeks;
+                        if (!Object.prototype.hasOwnProperty.call(seen, key)) {
+                            seen[key] = true;
                             uniqueCourses.push(c);
                         }
                     });

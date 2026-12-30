@@ -1,7 +1,7 @@
 {
-  "versionCode": 21,
-  "versionName": "3.0.0.1124",
-  "changelog": "1. ☁️ 全新数据管理：新增本地备份、WebDAV 与局域网 SMB 云同步，密码加密保存，恢复前支持二次确认防误覆。\n2. 🏝️ 流体云与播报全面升级：修复实况胶囊地点显示、一键清除一次生效，上课自动消除通知；大幅提升息屏语音播报准时性并新增提醒诊断日志。\n3. 🎓 课表导入更精准：优化教务网页、青果 XLS 与 CSV 的教师/导师名与教室地点识别，支持电脑/手机模式切换与返回上一页。\n4. ✨ 流畅度与体验优化：全新底层架构与多项细节修复，体积更精简、运行更稳定。",
+  "versionCode": 22,
+  "versionName": "3.0.1.1230",
+  "changelog": "1. 🐛 修复课表导入报错：修复部分正方教务系统在导入课表时提示 el.querySelector is not a function 的问题。\n2. 🛡️ 提升导入兼容性：重构教务网页提取脚本遍历逻辑，避免受教务页面改写原生数组方法影响，导入更稳定。",
   "apkUrl": "https://www.lingflame.cn/download.php?from=app",
   "forceUpdate": false
 }
